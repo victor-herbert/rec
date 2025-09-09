@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Face Detection Demo</title>
+  <!-- Load face-api.js -->
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js"></script>
+  <style>
+    body { text-align: center; font-family: Arial, sans-serif; }
+    video, canvas { border: 1px solid #ccc; margin-top: 10px; display: none; }
+  </style>
+</head>
+<body>
+  <h2>Face Detection Demo</h2>
+  <button id="faceBtn">Start Face Detection</button>
+  <p id="status"></p>
+
+  <video id="video" width="640" height="480" autoplay muted></video>
+  <canvas id="canvas" width="640" height="480"></canvas>
+
+  <script>
+    const btn = document.getElementById("faceBtn");
+    const status = document.getElementById("status");
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const context = canvas.getContext("2d");
+
+    async function startFaceDetection() {
+      try {
+        // Ask for camera access
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+
+        // Show video & canvas
+        video.style.display = "block";
+        canvas.style.display = "block";
+
+        status.innerText = "📷 Camera started. Detecting faces...";
+
+        // Load the face detection model
+        await faceapi.nets.tinyFaceDetector.loadFromUri("https://cdn.jsdelivr.net/npm/face-api.js/weights");
+
+        video.addEventListener("play", () => {
+          setInterval(async () => {
+            const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions());
+
+            // Clear previous drawings
+            context.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw boxes for detected faces
+            faceapi.draw.drawDetections(canvas, detections);
+          }, 200);
+        });
+      } catch (err) {
+        status.innerText = "❌ Camera access failed: " + err.message;
+      }
+    }
+
+    btn.addEventListener("click", startFaceDetection);
+  </script>
+</body>
+</html>
